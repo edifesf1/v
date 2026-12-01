@@ -7,51 +7,34 @@
 <title>IPTV Player</title>
 
 <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+* { margin:0; padding:0; box-sizing:border-box; }
 
 html, body {
-    width: 100%;
-    height: 100%;
-    background: #000;
-    overflow: hidden;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#000;
 }
 
 iframe {
-    width: 100%;
-    height: 100%;
-    border: none;
+    width:100%;
+    height:100%;
+    border:0;
 }
 
 #ativar {
-    position: fixed;
-    z-index: 10;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    padding: 18px 35px;
-    background: #e00000;
-    color: white;
-    border: 2px solid white;
-    border-radius: 8px;
-    font-size: 20px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-#orientacao {
-    position: fixed;
-    z-index: 11;
-    bottom: 25px;
-    left: 0;
-    width: 100%;
-    text-align: center;
-    color: white;
-    font-size: 15px;
-    pointer-events: none;
+    position:fixed;
+    z-index:10;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    padding:18px 35px;
+    background:#e00000;
+    color:white;
+    border:2px solid white;
+    border-radius:8px;
+    font-size:20px;
+    font-weight:bold;
 }
 </style>
 </head>
@@ -60,8 +43,8 @@ iframe {
 
 <iframe
     id="player"
-    allow="autoplay; fullscreen; encrypted-media"
     sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+    allow="autoplay; fullscreen; encrypted-media"
     allowfullscreen>
 </iframe>
 
@@ -69,26 +52,42 @@ iframe {
     🔊 ATIVAR SOM
 </button>
 
-<div id="orientacao"></div>
-
 <script>
 const player = document.getElementById("player");
 
-let url = decodeURIComponent(
-    location.hash.substring(1)
-);
+const url = decodeURIComponent(location.hash.substring(1));
 
 if (/^https?:\/\//i.test(url)) {
     player.src = url;
 }
 
 function ativarSom() {
-    document.getElementById("ativar").style.display = "none";
 
-    document.getElementById("orientacao").textContent =
-        "Agora clique no alto-falante dentro do vídeo para liberar o áudio.";
+    document.getElementById("ativar").disabled = true;
+    document.getElementById("ativar").textContent = "TENTANDO ATIVAR...";
 
-    player.focus();
+    let contador = 0;
+
+    const intervalo = setInterval(() => {
+
+        contador++;
+
+        // Tenta enviar um clique ao frame
+        player.contentWindow.postMessage(
+            { tipo: "click" },
+            "*"
+        );
+
+        player.focus();
+
+        if (contador >= 5) {
+            clearInterval(intervalo);
+
+            document.getElementById("ativar").textContent =
+                "🔊 TESTE CONCLUÍDO";
+        }
+
+    }, 1000);
 }
 </script>
 
