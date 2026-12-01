@@ -3,8 +3,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Player IPTV</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPTV Player</title>
 
 <style>
 * {
@@ -16,15 +16,42 @@
 html, body {
     width: 100%;
     height: 100%;
-    overflow: hidden;
     background: #000;
+    overflow: hidden;
 }
 
 iframe {
     width: 100%;
     height: 100%;
     border: none;
-    display: block;
+}
+
+#ativar {
+    position: fixed;
+    z-index: 10;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 18px 35px;
+    background: #e00000;
+    color: white;
+    border: 2px solid white;
+    border-radius: 8px;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#orientacao {
+    position: fixed;
+    z-index: 11;
+    bottom: 25px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    color: white;
+    font-size: 15px;
+    pointer-events: none;
 }
 </style>
 </head>
@@ -34,23 +61,35 @@ iframe {
 <iframe
     id="player"
     allow="autoplay; fullscreen; encrypted-media"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
     allowfullscreen>
 </iframe>
+
+<button id="ativar" onclick="ativarSom()">
+    🔊 ATIVAR SOM
+</button>
+
+<div id="orientacao"></div>
 
 <script>
 const player = document.getElementById("player");
 
-function carregar() {
-    let url = decodeURIComponent(
-        window.location.hash.substring(1)
-    );
+let url = decodeURIComponent(
+    location.hash.substring(1)
+);
 
-    if (url && /^https?:\/\//i.test(url)) {
-        player.src = url;
-    }
+if (/^https?:\/\//i.test(url)) {
+    player.src = url;
 }
 
-carregar();
+function ativarSom() {
+    document.getElementById("ativar").style.display = "none";
+
+    document.getElementById("orientacao").textContent =
+        "Agora clique no alto-falante dentro do vídeo para liberar o áudio.";
+
+    player.focus();
+}
 </script>
 
 </body>
