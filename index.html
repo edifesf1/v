@@ -5,23 +5,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IPTV Player</title>
-
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
-
 html, body {
     width:100%;
     height:100%;
     overflow:hidden;
     background:#000;
 }
-
 iframe {
     width:100%;
     height:100%;
     border:0;
 }
-
 #ativar {
     position:fixed;
     z-index:10;
@@ -35,21 +31,19 @@ iframe {
     border-radius:8px;
     font-size:20px;
     font-weight:bold;
+    cursor:pointer;
 }
 </style>
 </head>
-
 <body>
 
-<iframe
-    id="player"
-    sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+<iframe id="player"
     allow="autoplay; fullscreen; encrypted-media"
     allowfullscreen>
 </iframe>
 
 <button id="ativar" onclick="ativarSom()">
-    🔊 ATIVAR SOM
+🔊 ATIVAR SOM
 </button>
 
 <script>
@@ -62,29 +56,33 @@ if (/^https?:\/\//i.test(url)) {
 }
 
 function ativarSom() {
+    const botao = document.getElementById("ativar");
 
-    document.getElementById("ativar").disabled = true;
-    document.getElementById("ativar").textContent = "TENTANDO ATIVAR...";
+    botao.disabled = true;
 
     let contador = 0;
 
-    const intervalo = setInterval(() => {
+    botao.textContent = "TENTATIVA 1 DE 5";
 
+    const intervalo = setInterval(() => {
         contador++;
 
-        // Tenta enviar um clique ao frame
+        // Tentativa de foco e clique no frame
+        player.focus();
+
         player.contentWindow.postMessage(
             { tipo: "click" },
             "*"
         );
 
-        player.focus();
+        botao.textContent =
+            contador < 5
+            ? `TENTATIVA ${contador + 1} DE 5`
+            : "TESTE CONCLUÍDO";
 
         if (contador >= 5) {
             clearInterval(intervalo);
-
-            document.getElementById("ativar").textContent =
-                "🔊 TESTE CONCLUÍDO";
+            botao.disabled = false;
         }
 
     }, 1000);
