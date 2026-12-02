@@ -33,30 +33,26 @@ video {
 
 <body>
 
-<!-- CONTROLES DESATIVADOS -->
 <video id="video" autoplay playsinline></video>
 
 <script>
 const video = document.getElementById("video");
 
-// Mesma configuração padrão do t.html
 const opcoes = {
     controls: false,
     mute: false,
+    autoplay: true
 };
 
-// Aplicar configurações sem exibir controles
 function aplicarControles() {
     video.controls = false;
     video.removeAttribute("controls");
-
     video.muted = false;
     video.defaultMuted = false;
     video.removeAttribute("muted");
-
     video.autoplay = true;
 }
-    
+
 // Endereço recebido depois do #
 let url = location.hash.substring(1);
 
@@ -70,11 +66,62 @@ if (!url) {
 
     aplicarControles();
 
-    if (Hls.isSupported()) {
+    let hls = null;
+    let ultimaReproducao = 0;
+    let ultimaVerificacao = Date.now();
+    let tentativas = 0;
+    let reconectando = false;
+    let timerReconexao = null;
+    let timerMonitoramento = null;
 
-        const hls = new Hls({
+    const TEMPO_TRAVAMENTO = 5000;
+    const INTERVALO_MINIMO = 2000;
+    const INTERVALO_MAXIMO = 15000;
+
+    function iniciarMonitoramento() {
+        clearInterval(timerMonitoramento);
+
+        ultimaReproducao = video.currentTime;
+        ultimaVerificacao = Date.now();
+
+        timerMonitoramento = setInterval(() => {
+
+            if (video.paused || video.ended) return;
+
+            const agora = Date.now();
+            const tempo = video.currentTime;
+
+            if (tempo > ultimaReproducao + 0.1) {
+                ultimaReproducao = tempo;
+                ultimaVerificacao = agora;
+                tentativas = 0;
+                return;
+            }
+
+            if (
+                !reconectando &&
+                agora - ultimaVerificacao > TEMPO_TRAVAMENTO
+            ) {
+                console.warn("Travamento detectado. Reconectando...");
+                reconectar();
+            }
+
+        }, 1000);
+    }
+
+    function criarPlayer() {
+
+        if (hls) {
+            hls.destroy();
+            hls = null;
+        }
+
+        hls = new Hls({
             enableWorker: true,
-            lowLatencyMode: false
+            lowLatencyMode: false,
+            maxBufferLength: 3,
+            maxMaxBufferLength: 6,
+            backBufferLength: 3
         });
 
         hls.loadSource(url);
@@ -89,14 +136,105 @@ if (!url) {
         });
 
         hls.on(Hls.Events.ERROR, function(event, data) {
-            console.error("Erro HLS:", data.type, data.details);
-        });
 
-    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+            console.warn("Erro HLS:", data.type, data.details);
+
+            if (!data.fatal) return;
+
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                console.warn("Erro de rede. Tentando recuperar...");
+                hls.startLoad();
+            }
+            else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                console.warn("Erro de mídia. Tentando recuperar...");
+                hls.recoverMediaError();
+            }
+            else {
+                reconectar();
+            }
+        });
+    }
+
+    function reconectar() {
+
+        if (reconectando) return;
+
+        reconectando = true;
+        tentativas++;
+
+        clearTimeout(timerReconexao);
+
+        const intervalo = Math.min(
+            INTERVALO_MINIMO * Math.pow(2, tentativas - 1),
+            INTERVALO_MAXIMO
+        );
+
+        console.warn(
+            "Tentativa de reconexão:",
+            tentativas,
+            "Nova tentativa em",
+            intervalo / 1000,
+            "segundos"
+        );
+
+        timerReconexao = setTimeout(() => {
+
+            video.pause();
+
+            if (hls) {
+                hls.destroy();
+                hls = null;
+            }
+
+            video.removeAttribute("src");
+            video.load();
+
+            criarPlayer();
+
+            ultimaReproducao = video.currentTime;
+            ultimaVerificacao = Date.now();
+
+            reconectando = false;
+
+        }, intervalo);
+    }
+
+    video.addEventListener("playing", () => {
+        reconectando = false;
+        iniciarMonitoramento();
+    });
+
+    video.addEventListener("waiting", () => {
+        ultimaVerificacao = Date.now();
+    });
+
+    video.addEventListener("stalled", () => {
+        console.warn("Vídeo sem receber dados.");
+        ultimaVerificacao = Date.now();
+    });
+
+    video.addEventListener("error", () => {
+        console.warn("Erro no elemento de vídeo.");
+        reconectar();
+    });
+
+    if (Hls.isSupported()) {
+
+        criarPlayer();
+
+        iniciarMonitoramento();
+
+    } else if (
+        video.canPlayType("application/vnd.apple.mpegurl")
+    ) {
 
         video.src = url;
-
         video.play().catch(() => {});
+
+        iniciarMonitoramento();
+
+    } else {
+        console.error("HLS não suportado neste navegador.");
     }
 }
 </script>
