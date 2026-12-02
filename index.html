@@ -3,22 +3,34 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teste TVDAIA Direto</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EdifesfPlayer</title>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.15"></script>
+
 <style>
-html,body {
-    margin:0;
-    width:100%;
-    height:100%;
-    background:#000;
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
+
+html, body {
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+}
+
 video {
-    width:100%;
-    height:100%;
-    object-fit:contain;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
 }
 </style>
 </head>
+
 <body>
 
 <video id="video" controls autoplay playsinline></video>
@@ -26,18 +38,34 @@ video {
 <script>
 const video = document.getElementById("video");
 
-let url = location.hash.substring(1);
+// Endereço recebido depois do #
+const url = decodeURIComponent(location.hash.substring(1));
 
-try {
-    url = decodeURIComponent(url);
-} catch(e) {}
+if (!url) {
+    console.error("Nenhum endereço informado.");
+} else if (Hls.isSupported()) {
 
-if (url) {
+    const hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: false
+    });
+
+    hls.loadSource(url);
+    hls.attachMedia(video);
+
+    hls.on(Hls.Events.MANIFEST_PARSED, function() {
+        video.play().catch(() => {});
+    });
+
+    hls.on(Hls.Events.ERROR, function(event, data) {
+        console.error("Erro HLS:", data.type, data.details);
+    });
+
+} else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+
     video.src = url;
 
-    video.play().catch(() => {
-        console.log("Pressione PLAY para iniciar.");
-    });
+    video.play().catch(() => {});
 }
 </script>
 
