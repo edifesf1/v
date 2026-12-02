@@ -3,90 +3,154 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IPTV Player</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EdifesfPlayer - TVDAIA</title>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.15"></script>
+
 <style>
-* { margin:0; padding:0; box-sizing:border-box; }
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
 html, body {
-    width:100%;
-    height:100%;
-    overflow:hidden;
-    background:#000;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
 }
-iframe {
-    width:100%;
-    height:100%;
-    border:0;
+
+#meuVideo {
+    width: 100%;
+    height: 100%;
+    background: #000;
+    object-fit: contain;
 }
-#ativar {
-    position:fixed;
-    z-index:10;
-    top:50%;
-    left:50%;
-    transform:translate(-50%,-50%);
-    padding:18px 35px;
-    background:#e00000;
-    color:white;
-    border:2px solid white;
-    border-radius:8px;
-    font-size:20px;
-    font-weight:bold;
-    cursor:pointer;
+
+#status {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    right: 15px;
+    color: white;
+    background: rgba(0,0,0,.75);
+    padding: 12px;
+    border-radius: 5px;
+    font-size: 14px;
+    z-index: 5;
+    text-align: center;
+}
+
+#status.oculto {
+    display: none;
 }
 </style>
 </head>
+
 <body>
 
-<iframe id="player"
-    allow="autoplay; fullscreen; encrypted-media"
-    allowfullscreen>
-</iframe>
+<div id="status">Aguardando endereço do canal...</div>
 
-<button id="ativar" onclick="ativarSom()">
-🔊 ATIVAR SOM
-</button>
+<video
+    id="meuVideo"
+    controls
+    autoplay
+    playsinline
+></video>
 
 <script>
-const player = document.getElementById("player");
+const video = document.getElementById("meuVideo");
+const status = document.getElementById("status");
 
-const url = decodeURIComponent(location.hash.substring(1));
+let hls = null;
 
-if (/^https?:\/\//i.test(url)) {
-    player.src = url;
+function mensagem(texto) {
+    status.textContent = texto;
+    status.classList.remove("oculto");
 }
 
-function ativarSom() {
-    const botao = document.getElementById("ativar");
-
-    botao.disabled = true;
-
-    let contador = 0;
-
-    botao.textContent = "TENTATIVA 1 DE 5";
-
-    const intervalo = setInterval(() => {
-        contador++;
-
-        // Tentativa de foco e clique no frame
-        player.focus();
-
-        player.contentWindow.postMessage(
-            { tipo: "click" },
-            "*"
-        );
-
-        botao.textContent =
-            contador < 5
-            ? `TENTATIVA ${contador + 1} DE 5`
-            : "TESTE CONCLUÍDO";
-
-        if (contador >= 5) {
-            clearInterval(intervalo);
-            botao.disabled = false;
-        }
-
-    }, 1000);
+function esconderMensagem() {
+    status.classList.add("oculto");
 }
+
+function iniciarPlayer() {
+
+    let url = location.hash.substring(1);
+
+    if (!url) {
+        mensagem("Adicione o endereço do canal depois de #");
+        return;
+    }
+
+    try {
+        url = decodeURIComponent(url);
+    } catch (e) {}
+
+    mensagem("Carregando canal...");
+
+    if (Hls.isSupported()) {
+
+        hls = new Hls({
+            enableWorker: true,
+            lowLatencyMode: false
+        });
+
+        hls.loadSource(url);
+        hls.attachMedia(video);
+
+        hls.on(Hls.Events.MANIFEST_PARSED, function() {
+            mensagem("Canal carregado. Iniciando reprodução...");
+
+            video.play().then(() => {
+                esconderMensagem();
+            }).catch(() => {
+                mensagem("Canal carregado. Pressione PLAY para assistir.");
+            });
+        });
+
+        hls.on(Hls.Events.ERROR, function(event, data) {
+
+            if (data.fatal) {
+
+                if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                    mensagem("Erro de rede ou acesso à lista. Verifique CORS.");
+                }
+                else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                    mensagem("Erro de mídia. Tentando recuperar...");
+                    hls.recoverMediaError();
+                }
+                else {
+                    mensagem("Não foi possível reproduzir este canal.");
+                    hls.destroy();
+                }
+            }
+        });
+
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+
+        video.src = url;
+
+        video.addEventListener("loadedmetadata", function() {
+            video.play().catch(() => {
+                mensagem("Canal carregado. Pressione PLAY para assistir.");
+            });
+        });
+
+    } else {
+        mensagem("Este navegador não suporta reprodução HLS.");
+    }
+}
+
+video.addEventListener("playing", esconderMensagem);
+
+video.addEventListener("error", function() {
+    mensagem("Erro ao abrir o vídeo.");
+});
+
+iniciarPlayer();
 </script>
 
 </body>
