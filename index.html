@@ -34,7 +34,7 @@ video {
 <body>
 
 <!-- CONTROLES DESATIVADOS -->
-<video id="video" autoplay muted playsinline></video>
+<video id="video" autoplay playsinline></video>
 
 <script>
 const video = document.getElementById("video");
@@ -50,11 +50,13 @@ function aplicarControles() {
     video.controls = false;
     video.removeAttribute("controls");
 
-    video.muted = opcoes.mute;
-    video.defaultMuted = opcoes.mute;
-    video.autoplay = opcoes.autoplay;
-}
+    video.muted = false;
+    video.defaultMuted = false;
+    video.removeAttribute("muted");
 
+    video.autoplay = true;
+}
+    
 // Endereço recebido depois do #
 let url = location.hash.substring(1);
 
