@@ -33,39 +33,75 @@ video {
 
 <body>
 
-<video id="video" controls autoplay playsinline></video>
+<!-- CONTROLES DESATIVADOS -->
+<video id="video" autoplay muted playsinline></video>
 
 <script>
 const video = document.getElementById("video");
 
+// Mesma configuração padrão do t.html
+const opcoes = {
+    controls: false,
+    mute: true,
+    autoplay: true
+};
+
+// Aplicar configurações
+function aplicarControles() {
+    video.controls = opcoes.controls;
+
+    if (opcoes.controls) {
+        video.setAttribute("controls", "");
+    } else {
+        video.removeAttribute("controls");
+    }
+
+    video.muted = opcoes.mute;
+    video.defaultMuted = opcoes.mute;
+    video.autoplay = opcoes.autoplay;
+}
+
 // Endereço recebido depois do #
-const url = decodeURIComponent(location.hash.substring(1));
+let url = location.hash.substring(1);
+
+try {
+    url = decodeURIComponent(url);
+} catch(e) {}
 
 if (!url) {
     console.error("Nenhum endereço informado.");
-} else if (Hls.isSupported()) {
+} else {
 
-    const hls = new Hls({
-        enableWorker: true,
-        lowLatencyMode: false
-    });
+    aplicarControles();
 
-    hls.loadSource(url);
-    hls.attachMedia(video);
+    if (Hls.isSupported()) {
 
-    hls.on(Hls.Events.MANIFEST_PARSED, function() {
+        const hls = new Hls({
+            enableWorker: true,
+            lowLatencyMode: false
+        });
+
+        hls.loadSource(url);
+        hls.attachMedia(video);
+
+        hls.on(Hls.Events.MANIFEST_PARSED, function() {
+            aplicarControles();
+
+            if (opcoes.autoplay) {
+                video.play().catch(() => {});
+            }
+        });
+
+        hls.on(Hls.Events.ERROR, function(event, data) {
+            console.error("Erro HLS:", data.type, data.details);
+        });
+
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+
+        video.src = url;
+
         video.play().catch(() => {});
-    });
-
-    hls.on(Hls.Events.ERROR, function(event, data) {
-        console.error("Erro HLS:", data.type, data.details);
-    });
-
-} else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-
-    video.src = url;
-
-    video.play().catch(() => {});
+    }
 }
 </script>
 
