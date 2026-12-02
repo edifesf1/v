@@ -46,15 +46,10 @@ const opcoes = {
     autoplay: true
 };
 
-// Aplicar configurações
+// Aplicar configurações sem exibir controles
 function aplicarControles() {
-    video.controls = opcoes.controls;
-
-    if (opcoes.controls) {
-        video.setAttribute("controls", "");
-    } else {
-        video.removeAttribute("controls");
-    }
+    video.controls = false;
+    video.removeAttribute("controls");
 
     video.muted = opcoes.mute;
     video.defaultMuted = opcoes.mute;
